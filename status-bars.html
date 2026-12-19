@@ -90,7 +90,52 @@
     const urlParams = new URLSearchParams(window.location.search);
     const selectedChar = urlParams.get("char") || "Alice";
 
-    async function fetchData() {
+   
+async function fetchData() {
+  const debug = document.getElementById("debug");
+
+  try {
+    debug.innerText = "Debug: กำลังเชื่อมต่อ...";
+
+    const response = await fetch(SHEET_URL);
+
+    debug.innerText = "Debug: ได้รับ Response แล้ว (" + response.status + ")";
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    debug.innerText = "Debug: ได้ข้อมูล " + data.length + " ตัวละคร";
+
+    const normalizeName = s =>
+      String(s ?? "").normalize("NFC").trim().replace(/\s+/g, " ");
+
+    const char = data.find(c =>
+      normalizeName(c.name) === normalizeName(selectedChar)
+    );
+
+    if (!char) {
+      debug.innerText = "ไม่พบตัวละคร: " + selectedChar +
+        " | รายชื่อ: " + data.map(c => c.name).join(", ");
+      return;
+    }
+
+    document.getElementById("char-name").innerText = char.name;
+
+    updateBar("hp", char.hp.cur, char.hp.max);
+    updateBar("mp", char.mana.cur, char.mana.max);
+    updateBar("sta", char.sta.cur, char.sta.max);
+    updateBar("hunger", char.hunger.cur, char.hunger.max);
+
+    debug.innerText = "Debug: สำเร็จ! พบ " + char.name;
+
+  } catch(err) {
+    debug.innerText = "ERROR: " + err.message;
+  }
+}
+
       try {
         const data = await fetch(SHEET_URL).then(r => r.json());
         const char = data.find(c => c.name === selectedChar);
